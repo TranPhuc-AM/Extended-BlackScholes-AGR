@@ -2,6 +2,8 @@
 
 Mã nguồn cho dự án mô hình hóa và định giá cổ phiếu AGR. Chi tiết các bước tái lặp xem tại file `guide.md`
 
+Dữ liệu được dùng cho dự án là giá đóng cửa của Cty CP CK Agribank (Mã CK: AGR), trong giai đoạn từ 2024-01-01 đến 2026-12-18 (bao gồm 736 quan sát)
+
 # Language
 MATLAB 2019a
 
