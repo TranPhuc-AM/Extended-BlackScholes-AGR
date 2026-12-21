@@ -1,7 +1,11 @@
 %% Information
-% Version: 1.1.0
-% Date   : 2026-11-16
+% Version: 1.1.1
+% Date   : 2026-11-31
 
+% Description : Ham Duyet qua lan luoc cac bo tham so trong luoi tim kiem,
+%                   sau do sap xem tang dan theo 3 tieu chi MAPE, RMSE, MAE
+% Input       : Khong co
+% Output      : result (kieu table) Ket qua sau khi sap xet theo type
 
 %% Function
 function grid = gridSearch()
@@ -12,8 +16,8 @@ alpha_list = [0.01, 0.05, 0.1, 0.2];
 P_list = [10000, 20000, 35000, 50000];
 lambda_list = [10, 20, 35];
 
-S = readmatrix(fullfile('..', 'data', 'agr.csv'));
-def.H       = 50;
+S = flip(readmatrix(fullfile('..', 'data', 'data2.csv')));
+def.H       = 150;
 
 % Phan co dinh
 def.N       = numel(S);
@@ -36,10 +40,9 @@ for p = P_list
             def.alpha  = a;
             def.lambda = l;
             
-            [paths] = createSimulation(train, def);
-            [slc_paths, slc_CEI] = selectPaths(train, paths, def);
-            [fit, fc, ~] = forecast(slc_paths, slc_CEI, def);
-            [~, accTest] = accurary(train, fit, test, fc);
+            [model] = BS_train(train, def);
+            [fc, ~] = BS_fc(model, def);
+            [~, accTest] = accurary(train, model.fit, test, fc);
             
             
             tbl.MAPE(i,1) = accTest.mape;
@@ -55,5 +58,5 @@ result = struct2table(tbl);
 
 grid = sortrows(result, {'MAPE', 'RMSE', 'MAE'}, ...
                    {'ascend', 'ascend', 'ascend'});
-writetable(grid, fullfile('..', 'output', 'tbl-gridSearch.csv'));
+writetable(grid, fullfile('..', 'output', 'gridSearch.csv'));
 end
