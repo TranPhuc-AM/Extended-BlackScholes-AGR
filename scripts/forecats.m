@@ -1,44 +1,59 @@
 %% Information
-% Version: 1.2.5
-% Date   : 2026-11-16
+% Version: 1.2.4
+% Date   : 2026-12-21
 
-%% Function
-function [fit, fc, CI] = forecast(slc_paths, slc_CEI, def)
+function [train, fit, test, fc, h1, CI] = forecast()
+close;
+rng(123);
 
-T     = def.T;
-H     = def.H;
-alpha = def.alpha;
-P     = def.P;
-tau   = alpha * log(P) * (log(P) - log(alpha));
+def.H    = 60; % So thoi ky can du bao
 
-z = (slc_CEI - min(slc_CEI)) / (max(slc_CEI)-min(slc_CEI) + 1e-08);
-weight  = exp(-tau*z);  
-weights = weight/sum(weight);
+S = flip(readmatrix(fullfile('..', 'data', 'data2.csv')));
 
-final = sum(slc_paths.*weights, 2);
-fit = final(1 : T);
-fc  = final(T+1 : T+H);
+def.N       = numel(S)+def.H;
+def.dt      = 1/def.N;
 
-CI.no = [1:H]';
-CI.fc = round(fc, 4);
-q  = prctile(slc_paths(T+1:T+H, :), [2.5 97.5], 2);
-CI.lo =  round(q(:,1), 4);
-CI.up =  round(q(:,2), 4);
+def.P       = 35000;
+def.alpha   = 0.01;
+def.lambda  = 10;
 
-fc_paths = slc_paths(T+1:T+H, :);
-CI.wlo = zeros(H,1);
-CI.wup = zeros(H,1);
+def.T    = def.N - def.H;
 
-for k=1:H
-    [x_sorted, idx] = sort(fc_paths(k,:), 'ascend');
-    w_sorted = weights(idx);
-    cw = cumsum(w_sorted);
-    
-    idx_lo = find(cw >= 0.025, 1, 'first'); % Vi tri phan tu dau tien cua cw >= 0.025 
-    idx_up = find(cw >= 0.975, 1, 'first'); % Vi tri phan tu dau tien cua cw >= 0.975 
+train = S;
+test = zeros(def.H,1);
 
-    CI.wlo(k) = round(x_sorted(idx_lo), 4);
-    CI.wup(k) = round(x_sorted(idx_up), 4);
-end
+[model] = BS_train(train, def);
+fit = model.fit;
+
+[fc, CI] = BS_fc(model, def);
+
+figure(1)
+
+hold on
+
+h1 = fill([def.T+1:def.N fliplr(def.T+1:def.N)], ...
+     [CI.up' fliplr(CI.lo')], ...
+     [0.5, 0.5, 0.7], ...
+     'EdgeColor', 'none', ...
+     'FaceAlpha', 0.4);
+ 
+fill([def.T+1:def.N fliplr(def.T+1:def.N)], ...
+     [CI.wup' fliplr(CI.wlo')], ...
+     [0.7, 0.5, 0.5], ...
+     'EdgeColor', 'none', ...
+     'FaceAlpha', 0.4);
+ 
+plot(1:def.T, S, '-b', 'LineWidth' , 1);
+plot(1:def.T, fit, 'r', 'LineWidth',1)
+plot(def.T+1:def.N, fc, '--g', 'LineWidth',2)
+ 
+hold off
+legend('Unweighted 95% Forecast Interval',...
+    'Weighted 95% Forecast Interval',...
+    'Actual', 'Fitted', 'Forecast', ...
+    'Location', 'best');
+xlabel('Time');
+ylabel('Stock price');
+grid on;
 
 end
